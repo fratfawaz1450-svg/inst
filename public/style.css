@@ -1,0 +1,83 @@
+body {
+    font-family: Arial, sans-serif;
+    background-color: #ffffff;
+    color: #000000;
+    margin: 10px;
+    padding: 10px;
+}
+
+.screen { display: none; }
+.screen.active { display: block; }
+.hidden { display: none !important; }
+
+/* Containers */
+.container {
+    margin-bottom: 20px;
+    border: 1px solid #000;
+    padding: 15px;
+}
+
+h2, h3 { 
+    margin-top: 0;
+}
+
+/* Forms */
+label { display: block; margin-top: 10px; }
+input {
+    width: 200px;
+    padding: 5px;
+    margin-bottom: 10px;
+    border: 1px solid #000;
+}
+
+button {
+    padding: 5px 10px;
+    cursor: pointer;
+    border: 1px solid #000;
+    background-color: #e0e0e0;
+    color: #000;
+}
+
+button:hover { background-color: #ccc; }
+button:disabled { background-color: #eee; color: #999; cursor: not-allowed; }
+
+#login-error { color: red; font-weight: bold; }
+
+/* Dashboard Headers */
+.header {
+    border-bottom: 1px solid #000;
+    padding-bottom: 10px;
+    margin-bottom: 20px;
+}
+.profile-info { margin-bottom: 10px; }
+.profile-info img { border: 1px solid #000; width: 60px; height: 60px; }
+
+/* Automation Panel */
+.controls-panel {
+    border: 1px solid #000;
+    padding: 10px;
+    margin-bottom: 20px;
+}
+.bulk-btn { font-weight: bold; }
+.progress-box { margin-top: 10px; border: 1px dashed #000; padding: 10px; }
+
+/* List */
+.list-section { border: 1px solid #000; padding: 10px; }
+.list-title-bar { border-bottom: 1px solid #000; padding-bottom: 5px; margin-bottom: 10px; }
+
+.users-list { max-height: 400px; overflow-y: scroll; border: 1px solid #ccc; padding: 5px; }
+
+.user-card {
+    border-bottom: 1px dashed #ccc;
+    padding: 5px 0;
+    margin-bottom: 5px;
+}
+
+.user-meta { display: inline-block; vertical-align: middle; }
+.user-avatar { width: 40px; height: 40px; border: 1px solid #000; vertical-align: middle; }
+.user-details { display: inline-block; vertical-align: middle; margin-right: 10px; }
+.user-details h4 { margin: 0; display: inline; }
+.user-details p { margin: 0; display: inline; color: #555; }
+
+.user-actions { display: inline-block; margin-right: 15px; vertical-align: middle; }
+.btn-unfollow { background-color: #fff; }

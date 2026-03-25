@@ -1,0 +1,16 @@
+{
+    "name": "instagram-emulator",
+    "version": "1.0.0",
+    "description": "Instagram followers scraper using Apify",
+    "main": "index.js",
+    "scripts": {
+        "start": "node index.js"
+    },
+    "dependencies": {
+        "apify-client": "^2.9.0",
+        "cors": "^2.8.6",
+        "dotenv": "^16.6.1",
+        "express": "^5.2.1",
+        "instagram-private-api": "^1.46.1"
+    }
+}

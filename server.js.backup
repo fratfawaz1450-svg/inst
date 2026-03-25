@@ -1,0 +1,135 @@
+require('dotenv').config();
+const express = require('express');
+const cors = require('cors');
+const path = require('path');
+const { IgApiClient } = require('instagram-private-api');
+
+const app = express();
+app.use(cors());
+app.use(express.json());
+app.use(express.static(path.join(__dirname, 'public')));
+
+// مثيل عميل انستقرام
+const ig = new IgApiClient();
+let isLoggedIn = false;
+
+app.post('/api/login', async (req, res) => {
+    const { username, password } = req.body;
+    try {
+        ig.state.generateDevice(username);
+        // الدخول الأساسي دون طلب بيانات دقيقة منعاً للحظر (Checkpoint)
+        const loggedInUser = await ig.account.login(username, password);
+
+        isLoggedIn = true;
+        res.json({ success: true, user: loggedInUser });
+    } catch (error) {
+        console.error("Login Error from Instagram: ", error.message);
+        res.status(401).json({ success: false, error: 'رسالة انستقرام: ' + error.message });
+    }
+});
+
+// إحصائيات سريعة للرقم فقط
+app.get('/api/followers', async (req, res) => {
+    if (!isLoggedIn) return res.status(401).json({ success: false });
+    try {
+        const feed = ig.feed.accountFollowers(ig.state.cookieUserId);
+        const count = await feed.items();
+        res.json({ success: true, count: count.length });
+    } catch (error) { res.status(500).json({ success: false }); }
+});
+
+app.get('/api/following', async (req, res) => {
+    if (!isLoggedIn) return res.status(401).json({ success: false });
+    try {
+        const feed = ig.feed.accountFollowing(ig.state.cookieUserId);
+        const count = await feed.items();
+        res.json({ success: true, count: count.length });
+    } catch (error) { res.status(500).json({ success: false }); }
+});
+
+// Streaming (Live Load) API
+app.get('/api/stream/:type', async (req, res) => {
+    // إعدادات البث الحي المباشر (Server-Sent Events)
+    res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
+    res.setHeader('Cache-Control', 'no-cache');
+    res.setHeader('Connection', 'keep-alive');
+
+    if (!isLoggedIn) {
+        res.write(`event: error\ndata: ${JSON.stringify({ message: "NOT_LOGGED_IN", details: "السيرفر أعيد تشغيله، يرجى تحديث الصفحة وتسجيل الدخول ثانية." })}\n\n`);
+        return res.end();
+    }
+
+    const type = req.params.type; // 'followers' or 'following'
+
+    try {
+        const feed = type === 'followers'
+            ? ig.feed.accountFollowers(ig.state.cookieUserId)
+            : ig.feed.accountFollowing(ig.state.cookieUserId);
+
+        let totalSent = 0;
+        let iterations = 0;
+        const maxIterations = 50;
+
+        do {
+            try {
+                const items = await feed.items(); // يجلب من سيرفر انستقرام حوالي 200 شخص كل مرة
+                // نرسل كل مستخدم فور تحميله (بشكل حي للمتصفح)
+                for (const item of items) {
+                    res.write(`data: ${JSON.stringify(item)}\n\n`);
+                    totalSent++;
+                }
+            } catch (pageError) {
+                console.error(`Stream page ${iterations}:`, pageError.message);
+                if (pageError.response && pageError.response.body && pageError.response.body.message === 'checkpoint_required') {
+                    res.write(`event: error\ndata: ${JSON.stringify({message: 'CHECKPOINT_REQUIRED', details: 'انستقرام يطلب تحقق أمان. جرب بعد وقت.'})}\n\n`);
+                    res.end();
+                    return;
+                }
+                // Continue on other errors
+            }
+
+            iterations++;
+            if (iterations >= maxIterations) {
+                console.log(`Max iterations reached. Sending done.`);
+                break;
+            }
+
+            // زيادة التأخير الزمني لتجنب الحظر السريع من انستقرام وقت سحب القوائم الضخمة
+            await new Promise(r => setTimeout(r, 3000));
+
+        } while (feed.isMoreAvailable() && totalSent < 8000); // 8000 كحد أقصى لمنع العمليات الضخمة جداً
+
+        // إشارة بانتهاء التحميل كلياً
+        res.write('event: done\ndata: {}\n\n');
+        res.end();
+
+    } catch (error) {
+        console.error("❌ Instagram API Error:", error.message, error.response?.body || "");
+        res.write(`event: error\ndata: ${JSON.stringify({ message: "API_ERROR", details: error.message })}\n\n`);
+        res.end();
+    }
+});
+
+// تعديل المتبقي
+app.post('/api/unfollow', async (req, res) => {
+    if (!isLoggedIn) return res.status(401).json({ success: false });
+    const { userId } = req.body;
+    try {
+        await ig.friendship.destroy(userId);
+        res.json({ success: true });
+    } catch (error) { res.status(500).json({ success: false }); }
+});
+
+app.post('/api/follow', async (req, res) => {
+    if (!isLoggedIn) return res.status(401).json({ success: false });
+    const { userId } = req.body;
+    try {
+        await ig.friendship.create(userId);
+        res.json({ success: true });
+    } catch (error) { res.status(500).json({ success: false }); }
+});
+
+const PORT = 4500;
+app.listen(PORT, () => {
+    console.log(`Server running at http://localhost:${PORT}`);
+});
